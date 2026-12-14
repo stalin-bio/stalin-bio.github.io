@@ -1,5 +1,4 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
-import { publications } from '../content'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 
@@ -31,22 +30,6 @@ const STAGES = [
     color: 'var(--leaf)',
     tint: 'rgba(31,157,107,0.07)',
   },
-  {
-    key: 'pub',
-    value: 13,
-    label: 'Research papers',
-    text: 'Twelve as first or co-first author, across ten journals, spanning RNA–ligand binding, machine learning and protein targets.',
-    color: 'var(--sky-deep)',
-    tint: 'rgba(59,167,224,0.08)',
-  },
-  {
-    key: 'conf',
-    value: 13,
-    label: 'Conferences & seminars',
-    text: 'Five national and eight international meetings, and five presentation awards along the way, from KTN College of Pharmacy to IIT Mandi.',
-    color: 'var(--gold-deep)',
-    tint: 'rgba(212,162,31,0.09)',
-  },
 ]
 
 /* ---------- energy landscape ---------- */
@@ -62,22 +45,6 @@ const landPath = (fn = E, jitter = () => 0) => {
   }
   return d
 }
-
-// one node per paper on a rising path, grouped by theme
-const TH_C = { rna: '#3BA7E0', ml: '#1F9D6B', protein: '#D4A21F' }
-const ORDER = ['rna', 'ml', 'protein']
-const PAPERS = [...publications].sort((a, b) => ORDER.indexOf(a.th) - ORDER.indexOf(b.th))
-const PTS = PAPERS.map((p, i) => {
-  const t = i / (PAPERS.length - 1)
-  return [52 + t * 496, 300 - 228 * Math.pow(t, 1.25) + (i % 2 ? -9 : 9) * (1 - t * 0.6)]
-})
-const PATH = PTS.reduce((d, [x, y], i, a) => {
-  if (!i) return `M${x} ${y}`
-  const [x0, y0] = a[i - 1]
-  const mx = (x0 + x) / 2
-  return `${d} C${mx} ${y0} ${mx} ${y} ${x} ${y}`
-}, '')
-const COUNT = ORDER.map((k) => [k, publications.filter((p) => p.th === k).length])
 
 export default function Numbers() {
   const root = useRef()
@@ -103,16 +70,12 @@ export default function Numbers() {
     const landLen = len(landEl)
     const traceEls = $$('.ns-trace')
     const traceLen = traceEls.map(len)
-    const cum = $('.ns-cum')
-    const cumLen = len(cum)
-    ;[landEl, ...traceEls, cum].forEach((p) => (p.style.strokeDasharray = len(p)))
+    ;[landEl, ...traceEls].forEach((p) => (p.style.strokeDasharray = len(p)))
 
     const ball = $('.ns-ball')
     const well = $('.ns-well')
     const pnodes = $$('.ns-pnode')
-    const pcount = $('.ns-pcount')
     const dots = $$('.ns-cdot')
-    const legend = $('.ns-legend')
     const confLabs = $$('.ns-conflab')
 
     const vis = [
@@ -125,28 +88,6 @@ export default function Numbers() {
         ball.setAttribute('cy', LY(E(x)) - 11)
         ball.style.opacity = smooth(0.36, 0.42, t)
         well.style.opacity = smooth(0.86, 0.96, t)
-      },
-      (t) => {
-        const k = smooth(0.06, 0.82, t)
-        cum.style.strokeDashoffset = cumLen * (1 - k)
-        const shown = Math.min(PTS.length, Math.floor(k * (PTS.length - 1) + 1.0001))
-        pnodes.forEach((n, i) => {
-          const local = (k * (PTS.length - 1) - i + 0.6) / 0.6
-          n.style.transform = `scale(${bounce(local)})`
-        })
-        const [lx, ly] = PTS[Math.max(0, shown - 1)]
-        pcount.setAttribute('transform', `translate(${lx} ${ly - 30})`)
-        pcount.firstChild.textContent = String(shown).padStart(2, '0')
-        pcount.style.opacity = smooth(0.04, 0.1, t)
-        legend.style.opacity = smooth(0.8, 0.92, t)
-      },
-      (t) => {
-        dots.forEach((d, i) => {
-          const s = bounce((t - 0.04 - i * 0.045) / 0.28)
-          d.style.transform = `translateY(${(1 - s) * -260}px)`
-          d.style.opacity = t - 0.04 - i * 0.045 > 0 ? 1 : 0
-        })
-        confLabs.forEach((l) => (l.style.opacity = smooth(0.72, 0.85, t)))
       },
     ]
 
@@ -238,72 +179,6 @@ export default function Numbers() {
               </text>
             </g>
             <circle className="ns-ball" r="11" cx={LX(0.05)} cy={LY(E(0.05)) - 11} fill="url(#ns-ballg)" />
-          </svg>
-
-          {/* 2 — publications */}
-          <svg className="ns-vis" viewBox="0 0 600 380">
-            <text x="30" y="24" className="svg-mono">
-              Every paper, one node
-            </text>
-            <line x1="30" y1="330" x2="570" y2="330" className="axis" />
-            <defs>
-              <linearGradient id="ns-g2" x1="0" x2="1">
-                <stop offset="0" stopColor="#3BA7E0" />
-                <stop offset="0.55" stopColor="#1F9D6B" />
-                <stop offset="1" stopColor="#D4A21F" />
-              </linearGradient>
-            </defs>
-            <path className="ns-cum" d={PATH} stroke="url(#ns-g2)" />
-            {PAPERS.map((p, i) => (
-              <g key={p.t} className="ns-pnode" style={{ transformOrigin: `${PTS[i][0]}px ${PTS[i][1]}px` }}>
-                <circle cx={PTS[i][0]} cy={PTS[i][1]} r="13" fill="#fff" stroke={TH_C[p.th]} strokeWidth="3" />
-                <circle cx={PTS[i][0]} cy={PTS[i][1]} r="5" fill={TH_C[p.th]} />
-              </g>
-            ))}
-            <g className="ns-pcount">
-              <text textAnchor="middle" className="svg-mono dark">01</text>
-            </g>
-            <g className="ns-legend">
-              {COUNT.map(([k, n], i) => (
-                <g key={k} transform={`translate(${60 + i * 170} 362)`}>
-                  <circle r="6" cy="-4" fill={TH_C[k]} />
-                  <text x="14" className="svg-mono">
-                    {n} {k === 'rna' ? 'RNA–ligand' : k === 'ml' ? 'machine learning' : 'protein targets'}
-                  </text>
-                </g>
-              ))}
-            </g>
-          </svg>
-
-          {/* 3 — conferences */}
-          <svg className="ns-vis" viewBox="0 0 600 380">
-            <text x="30" y="24" className="svg-mono">
-              Every meeting, one dot
-            </text>
-            <line x1="30" y1="330" x2="570" y2="330" className="axis" />
-            {Array.from({ length: 13 }, (_, i) => {
-              const nat = i < 5
-              const col = nat ? i : i - 5
-              const x = nat ? 80 + (col % 3) * 52 : 330 + (col % 4) * 52
-              const y = nat ? 300 - Math.floor(col / 3) * 52 : 300 - Math.floor(col / 4) * 52
-              return <circle key={i} className={`ns-cdot ${nat ? 'nat' : 'int'}`} cx={x} cy={y} r="21" />
-            })}
-            <g className="ns-conflab">
-              <text x="132" y="170" textAnchor="middle" className="ns-conf-n sky">
-                5
-              </text>
-              <text x="132" y="194" textAnchor="middle" className="svg-mono">
-                national
-              </text>
-            </g>
-            <g className="ns-conflab">
-              <text x="408" y="118" textAnchor="middle" className="ns-conf-n gold">
-                8
-              </text>
-              <text x="408" y="142" textAnchor="middle" className="svg-mono">
-                international
-              </text>
-            </g>
           </svg>
 
         </div>

@@ -27,36 +27,6 @@ const FLAT = STEPS.flatMap((s, step) => s.add.map((t) => ({ t, step })))
 const ORDER = Object.fromEntries(FLAT.map((f, i) => [f.t, i]))
 const TOTAL = FLAT.length
 
-/* ---------- the molecule: one ring per stage, one atom per tool ---------- */
-const RINGS = [
-  [64, 92, 45, -0.5],
-  [172, 190, 45, 0],
-  [262, 92, 34, 0.52],
-  [352, 190, 47, 0.2],
-  [452, 92, 47, -0.3],
-]
-const ATOMS = LANES.map((l, k) => {
-  const [x, y, r, a0] = RINGS[k]
-  return l.tools.map((t, i) => {
-    const a = a0 + (i / l.tools.length) * Math.PI * 2
-    return { t, o: ORDER[t], x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, c: l.color }
-  })
-})
-const bond = (a, b, c) => ({ a, b, c, o: Math.max(a.o, b.o) })
-const BONDS = [
-  ...ATOMS.flatMap((ring, k) => ring.map((a, i) => bond(a, ring[(i + 1) % ring.length], LANES[k].color))),
-  // link each ring to the next through their closest atoms
-  ...ATOMS.slice(1).map((ring, k) => {
-    let best = null
-    ATOMS[k].forEach((a) =>
-      ring.forEach((b) => {
-        const d = Math.hypot(a.x - b.x, a.y - b.y)
-        if (!best || d < best.d) best = { d, a, b }
-      }),
-    )
-    return bond(best.a, best.b, '#9db4c6')
-  }),
-]
 const LANE_OF = Object.fromEntries(LANES.flatMap((l) => l.tools.map((t) => [t, l.name.toLowerCase()])))
 
 export default function Toolkit() {
@@ -67,8 +37,6 @@ export default function Toolkit() {
     const $ = (s) => el.querySelector(s)
     const chips = Array.from(el.querySelectorAll('.tk-chip'))
     const lanes = Array.from(el.querySelectorAll('.tk-lane'))
-    const parts = Array.from(el.querySelectorAll('.tk-mol [data-o]'))
-    const rings = Array.from(el.querySelectorAll('.tk-ring'))
     const [cmd, count, meter, say, log] = ['.tk-cmd', '.tk-count b', '.tk-meter i', '.tk-say', '.tk-log'].map($)
     let cur = -1
     let curStep = -1
@@ -82,8 +50,6 @@ export default function Toolkit() {
         c.classList.toggle('on', o < n)
         c.classList.toggle('new', o < n && FLAT[o].step === step && n < TOTAL)
       })
-      parts.forEach((m) => m.classList.toggle('on', +m.dataset.o < n))
-      rings.forEach((r) => r.classList.toggle('full', +r.dataset.need < n))
       const last = FLAT[n - 1].t
       log.innerHTML = n === TOTAL ? `<b>✓</b> ${TOTAL} tools installed <i>toolkit ready</i>` : `<b>✓</b> ${last} <i>added to ${LANE_OF[last]}</i>`
       count.classList.remove('pop')
@@ -129,28 +95,6 @@ export default function Toolkit() {
           <p className="tk-say" />
         </div>
 
-        <svg className="tk-mol" viewBox="0 0 520 260" aria-hidden="true">
-          {LANES.map((l, k) => (
-            <g key={l.name} className="tk-ring" data-need={Math.max(...ATOMS[k].map((a) => a.o))} style={{ '--c': l.color }}>
-              <polygon points={ATOMS[k].map((a) => `${a.x},${a.y}`).join(' ')} />
-              <text x={RINGS[k][0]} y={RINGS[k][1] + (k === 2 ? 62 : k % 2 ? 68 : -62)} textAnchor="middle">
-                {l.name}
-              </text>
-            </g>
-          ))}
-          {BONDS.map((b, i) => (
-            <line key={i} className="tk-bond" data-o={b.o} x1={b.a.x} y1={b.a.y} x2={b.b.x} y2={b.b.y} pathLength="1" stroke={b.c} />
-          ))}
-          {ATOMS.flat().map((a) => (
-            <g key={a.t} transform={`translate(${a.x} ${a.y})`}>
-              <g className="tk-atom" data-o={a.o} style={{ '--c': a.c }}>
-                <circle r="16" className="halo" />
-                <circle r="9" />
-                <circle r="2.8" cx="-2.8" cy="-3" className="shine" />
-              </g>
-            </g>
-          ))}
-        </svg>
 
         <div className="tk-kit">
           <div className="tk-term mono">

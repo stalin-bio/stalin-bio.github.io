@@ -163,7 +163,6 @@ export default function Platforms() {
               <span className="mono pl-n">0{i + 1}</span>
               <h3>{it.name}</h3>
               <span className="mono pl-kind">{it.kind}</span>
-              <p>{it.body}</p>
               <a className="pl-open mono" href={it.href} target="_blank" rel="noopener">
                 Open {it.name} <i>↗</i>
               </a>

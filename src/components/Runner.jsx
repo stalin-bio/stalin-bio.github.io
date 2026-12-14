@@ -137,46 +137,6 @@ export default function Runner() {
     }
     const rnd = (a, b) => a + Math.random() * (b - a)
 
-    // a long RNA duplex drifting through the sky, turning as the runner moves
-    const helix = (time, alpha) => {
-      if (alpha < 0.01) return
-      const y = H * 0.17
-      const A = Math.min(30, H * 0.06)
-      const turn = d * 0.005 + time * 0.35
-      const gapX = 17
-      const off = (d * 0.1) % gapX
-      const k0 = Math.floor((d * 0.1) / gapX)
-      const cols = ['#3BA7E0', '#1F9D6B', '#D4A21F', '#8CCBEE']
-      cx.lineCap = 'round'
-      for (let i = -1; i * gapX < W + 40; i++) {
-        const x = i * gapX - off
-        const w = (i + k0) * 0.3 + turn
-        const wave = Math.sin(x * 0.004 + time * 0.2) * 10
-        const y1 = y + wave + Math.sin(w) * A
-        const y2 = y + wave + Math.sin(w + 2.5) * A
-        const z = Math.cos(w)
-        const c = cols[(((i + k0) % 4) + 4) % 4]
-        cx.globalAlpha = alpha * (0.2 + 0.14 * z)
-        cx.strokeStyle = c
-        cx.lineWidth = 2
-        cx.beginPath()
-        cx.moveTo(x, y1)
-        cx.lineTo(x, y2)
-        cx.stroke()
-        cx.fillStyle = '#3BA7E0'
-        cx.globalAlpha = alpha * (0.42 + 0.3 * z)
-        cx.beginPath()
-        cx.arc(x, y1, 3.6 + 1.4 * z, 0, 7)
-        cx.fill()
-        cx.fillStyle = '#1F9D6B'
-        cx.globalAlpha = alpha * (0.42 - 0.3 * z)
-        cx.beginPath()
-        cx.arc(x, y2, 3.6 - 1.4 * z, 0, 7)
-        cx.fill()
-      }
-      cx.globalAlpha = 1
-    }
-
     const draw = (time, dt) => {
       const run = clamp(goalP / 0.8)
       const target = run * travel
@@ -204,16 +164,6 @@ export default function Runner() {
         m.classList.toggle('got', on)
       })
       if (n !== passed) {
-        if (n > passed && passed >= 0 && !calm) {
-          hop = 1
-          const c = MILES[n - 1].c
-          const bx = start + (n - 1) * gap - d
-          spawn(22, () => {
-            const a = rnd(0, 6.28)
-            const v = rnd(60, 230)
-            return { x: bx, y: badgeY[n - 1], vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, g: 260, r: rnd(2, 5), life: rnd(0.6, 1.1), c: Math.random() < 0.3 ? '#D4A21F' : c, w: 1 }
-          })
-        }
         passed = n
         got.textContent = n
         got.classList.remove('pop')
@@ -253,26 +203,10 @@ export default function Runner() {
       const now = Math.floor(phi / Math.PI)
       if (now !== step) {
         step = now
-        if (e > 0.12) spawn(5, () => ({ x: mx + rnd(-16, 8), y: H - G - 3, vx: -dir * rnd(40, 170), vy: rnd(-70, -15), g: 60, r: rnd(3, 8), life: rnd(0.35, 0.7), c: '#a9c4d6', w: 0.5 }))
       }
 
       cx.clearRect(0, 0, W, H)
       const e2 = clamp((goalP - 0.79) / 0.05)
-      helix(time, 1 - e2)
-      if (e > 0.35) {
-        cx.strokeStyle = '#3BA7E0'
-        cx.lineWidth = 2
-        for (let i = 0; i < 5; i++) {
-          const l = (40 + i * 13) * e
-          const x = mx - dir * (48 + ((time * 420 + i * 47) % 70))
-          const y = H - G - (34 + i * 27) * size * 0.9
-          cx.globalAlpha = 0.35 * (e - 0.35)
-          cx.beginPath()
-          cx.moveTo(x, y)
-          cx.lineTo(x - dir * l, y)
-          cx.stroke()
-        }
-      }
       bits = bits.filter((b) => (b.t += dt) < b.life)
       bits.forEach((b) => {
         b.vy += b.g * dt
